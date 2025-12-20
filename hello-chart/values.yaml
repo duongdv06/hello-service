@@ -1,0 +1,11 @@
+replicaCount: 1
+
+image:
+  repository: registry:5000/hello-service
+  tag: latest  # This will be overridden by Jenkins
+
+container:
+  port: 8080
+
+service:
+  port: 80

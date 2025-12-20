@@ -1,33 +1,44 @@
 pipeline {
     agent any
     environment {
-        REGISTRY = "registry:5000"
-        APP_NAME = "hello-service"
-        IMAGE_TAG = "${env.BUILD_NUMBER}" // Use Jenkins build number as tag
+        REGISTRY = "localhost:5000"
+        KUBE_REGISTRY = "registry:5000"
+        IMAGE_NAME = "hello-service"
         KUBECONFIG_CREDENTIAL = credentials('k8s-lab-config')
     }
     stages {
-        stage('Build & Tag') {
+        stage('Checkout') {
             steps {
-                sh "docker build -t ${REGISTRY}/${APP_NAME}:${IMAGE_TAG} ."
-                sh "docker tag ${REGISTRY}/${APP_NAME}:${IMAGE_TAG} ${REGISTRY}/${APP_NAME}:latest"
+                git branch: 'main',
+                    url: 'https://github.com/duongdv06/hello-service.git'
             }
         }
-        stage('Push to Local Registry') {
+        stage('Docker Build & Push') {
+            
             steps {
-                // Since it's a local insecure registry, we don't need 'docker login'
-                sh "docker push ${REGISTRY}/${APP_NAME}:${IMAGE_TAG}"
-                sh "docker push ${REGISTRY}/${APP_NAME}:latest"
+                sh "getent group docker"
+                sh """
+                    docker build -t ${KUBE_REGISTRY}/${IMAGE_NAME}:${env.BUILD_NUMBER} .
+                    docker push ${KUBE_REGISTRY}/${IMAGE_NAME}:${env.BUILD_NUMBER}
+                """
             }
         }
-        stage('Deploy to K8s') {
+        stage('Kubernetes Deploy') {
             steps {
-                sh '''
-                    export KUBECONFIG=$KUBECONFIG_CREDENTIAL
-                    # Update the deployment with the new image tag
-                    kubectl set image deployment/${APP_NAME} ${APP_NAME}=${REGISTRY}/${APP_NAME}:${IMAGE_TAG} -n team-a
-                '''
-            }
+        withEnv([
+            "KUBECONFIG=${KUBECONFIG_CREDENTIAL}",
+            "IMAGE_TAG=${env.BUILD_NUMBER}" // Define the parameter value here
+        ]) {
+            
+            sh """helm upgrade --install hello-service ./hello-chart     \
+            --namespace team-a    \
+            --set image.tag=${env.BUILD_NUMBER}   \
+            --set image.repository=${KUBE_REGISTRY}/${IMAGE_NAME}"""
+
+            // Still keep this to verify the health!
+            sh "kubectl rollout status deployment/hello-service -n team-a"
+        }
+    }
         }
     }
 }

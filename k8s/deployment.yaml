@@ -16,15 +16,15 @@ spec:
     spec:
       containers:
       - name: app
-        image: localhost/hello-service:latest
+        image: ${KUBE_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}
         ports:
-        - containerPort: 8081
+        - containerPort: 8080
         readinessProbe:
           httpGet:
             path: /health
-            port: 8081
+            port: 8080
         livenessProbe:
           httpGet:
             path: /health
-            port: 8081
+            port: 8080
           initialDelaySeconds: 15

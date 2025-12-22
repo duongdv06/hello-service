@@ -9,7 +9,7 @@ spec:
   rules:
   - http:
       paths:
-      - path: /{{ .Release.Name }}
+      - path: "/hello"
         pathType: Prefix
         backend:
           service:

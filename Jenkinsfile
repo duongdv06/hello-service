@@ -28,14 +28,14 @@ pipeline {
             "KUBECONFIG=${KUBECONFIG_CREDENTIAL}",
             "IMAGE_TAG=${env.BUILD_NUMBER}" // Define the parameter value here
         ]) {
-            sh """helm upgrade --install hello-service ./hello-chart     \
+                    sh """helm upgrade --install hello-service ./hello-chart     \
             --namespace team-a    \
             --set image.tag=${env.BUILD_NUMBER}   \
             --set image.repository=${KUBE_REGISTRY}/${IMAGE_NAME}"""
 
                     // Still keep this to verify the health!
                     sh 'kubectl rollout status deployment/hello-service -n team-a'
-                    }
+        }
             }
         }
     }
